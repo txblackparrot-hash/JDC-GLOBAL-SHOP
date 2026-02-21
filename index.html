@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JDC Global Shop | Tienda Oficial</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #2563eb; --dark: #0f172a; --light: #f8fafc; --success: #25d366; --insta: #e1306c; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--light); color: var(--dark); }
+        
+        /* HEADER */
+        header { background: white; padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .logo-container { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+        .logo-circle { width: 45px; height: 45px; background: var(--primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-weight: 800; }
+        .logo-text { font-size: 1.4rem; font-weight: 800; }
+
+        /* BUSCADOR */
+        .search-box { position: relative; width: 300px; }
+        .search-box input { width: 100%; padding: 10px 15px 10px 40px; border: 1px solid #e2e8f0; border-radius: 25px; outline: none; }
+        .search-box i { position: absolute; left: 15px; top: 12px; color: #94a3b8; }
+
+        /* REDES SOCIALES */
+        .social-float { position: fixed; right: 20px; bottom: 30px; display: flex; flex-direction: column; gap: 15px; z-index: 1000; }
+        .btn-float { width: 60px; height: 60px; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-size: 30px; text-decoration: none; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: 0.3s; }
+        .wa { background: var(--success); }
+        .ig { background: linear-gradient(45deg, #f09433 0%, #dc2743 50%, #bc1888 100%); }
+
+        /* GRID */
+        .container { padding: 2rem 5%; max-width: 1200px; margin: 0 auto; min-height: 80vh; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2rem; }
+        .card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); cursor: pointer; transition: 0.3s; position: relative; }
+        .card:hover { transform: translateY(-5px); }
+        .card img { width: 100%; height: 260px; object-fit: cover; }
+        .card-info { padding: 1.2rem; }
+        .card-price { font-weight: bold; color: var(--primary); font-size: 1.3rem; }
+
+        /* VISTA DETALLE */
+        .detail-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 2000; overflow-y: auto; }
+        .detail-content { max-width: 1000px; margin: 40px auto; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        @media (max-width: 768px) { .detail-content { grid-template-columns: 1fr; } }
+        .detail-img { width: 100%; border-radius: 15px; }
+
+        /* ADMIN */
+        .admin-controls { position: absolute; top: 10px; right: 10px; display: none; }
+        .admin-active .admin-controls { display: flex; flex-direction: column; gap: 5px; }
+        footer { padding: 3rem 1rem; background: var(--dark); color: white; text-align: center; }
+        input, textarea { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+    </style>
+</head>
+<body id="main-body">
+
+    <header>
+        <a href="#" class="logo-container">
+            <div class="logo-circle">JDC</div>
+            <div class="logo-text">GLOBAL SHOP</div>
+        </a>
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="search-input" placeholder="Buscar..." onkeyup="filterProducts()">
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="grid" id="product-grid"></div>
+    </div>
+
+    <div class="social-float">
+        <a href="https://www.instagram.com/jdc.global.Shop" target="_blank" class="btn-float ig"><i class="fab fa-instagram"></i></a>
+        <a href="https://wa.me/573145373516" target="_blank" class="btn-float wa"><i class="fab fa-whatsapp"></i></a>
+    </div>
+
+    <footer>
+        <h2>JDC Global Shop</h2>
+        <div id="admin-actions" style="display:none; margin-top: 20px;">
+            <button onclick="showProductModal()" style="padding: 12px 24px; cursor:pointer; background:var(--primary); color:white; border:none; border-radius:8px;">+ AGREGAR PRODUCTO</button>
+            <button onclick="logout()" style="padding: 12px 24px; cursor:pointer; background:#444; color:white; border:none; border-radius:8px; margin-left:10px;">SALIR</button>
+        </div>
+        <span onclick="openLogin()" style="color: #475569; font-size: 0.7rem; cursor: pointer;">Acceso Admin</span>
+    </footer>
+
+    <div id="product-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:5000; justify-content:center; align-items:center;">
+        <div style="background:white; padding:30px; border-radius:15px; width:90%; max-width:400px;">
+            <h2>Producto</h2>
+            <input type="hidden" id="edit-idx">
+            <input type="text" id="p-img-url" placeholder="Link de la imagen (Ej: https://imgbb.com/foto.jpg)">
+            <p style="font-size: 0.7rem; color: gray; margin-bottom: 10px;">Sube tu foto a <b>ImgBB.com</b> y pega el 'Enlace directo' aquí.</p>
+            <input type="text" id="p-name" placeholder="Nombre del producto">
+            <input type="number" id="p-price" placeholder="Precio">
+            <textarea id="p-desc-input" placeholder="Descripción" rows="4"></textarea>
+            <button onclick="saveProduct()" style="width:100%; padding:12px; background:var(--primary); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">GUARDAR</button>
+            <button onclick="document.getElementById('product-modal').style.display='none'" style="width:100%; margin-top:10px; border:none; background:none; cursor:pointer;">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="detail-view" class="detail-modal">
+        <div style="padding: 15px 5%; border-bottom: 1px solid #eee;"><button onclick="closeDetail()" style="border:none; background:#f1f5f9; padding: 10px 25px; border-radius: 25px; cursor:pointer; font-weight:bold;">❮ VOLVER</button></div>
+        <div class="detail-content">
+            <img id="d-img" src="" class="detail-img">
+            <div>
+                <h1 id="d-title"></h1>
+                <div id="d-price" style="font-size: 2.2rem; font-weight: bold; color: var(--primary); margin-bottom: 20px;"></div>
+                <a href="#" id="wa-buy-link" target="_blank" style="background:var(--success); color:white; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:10px; padding:20px; border-radius:12px; font-weight:bold;">PEDIR POR WHATSAPP</a>
+                <div style="margin-top:30px;"><h3>Descripción</h3><p id="d-desc" style="line-height:1.7; color:#4b5563; white-space:pre-wrap;"></p></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="login-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:5000; justify-content:center; align-items:center;">
+        <div style="background:white; padding:30px; border-radius:15px; width:300px;">
+            <h3>Admin</h3>
+            <input type="text" id="user" placeholder="Usuario">
+            <input type="password" id="pass" placeholder="Contraseña">
+            <button onclick="login()" style="width:100%; padding:12px; background:var(--primary); color:white; border:none; border-radius:8px; cursor:pointer;">ENTRAR</button>
+        </div>
+    </div>
+
+    <script>
+        let products = JSON.parse(localStorage.getItem('jdc_v8_db')) || [];
+        let isAdmin = false;
+
+        function render(data = products) {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+            document.getElementById('main-body').className = isAdmin ? 'admin-active' : '';
+            data.forEach((p, i) => {
+                const idx = products.indexOf(p);
+                grid.innerHTML += `
+                    <div class="card" onclick="openDetail(${idx})">
+                        <img src="${p.img}">
+                        <div class="card-info">
+                            <div class="card-price">$${Number(p.price).toLocaleString()}</div>
+                            <div style="margin-top:5px; font-weight:500;">${p.name}</div>
+                        </div>
+                        <div class="admin-controls">
+                            <button style="background:#f59e0b; color:white; border:none; padding:5px; cursor:pointer;" onclick="event.stopPropagation(); editP(${idx})">Editar</button>
+                            <button style="background:#ef4444; color:white; border:none; padding:5px; cursor:pointer;" onclick="event.stopPropagation(); delP(${idx})">Borrar</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function saveProduct() {
+            const idx = document.getElementById('edit-idx').value;
+            const data = {
+                img: document.getElementById('p-img-url').value,
+                name: document.getElementById('p-name').value,
+                price: document.getElementById('p-price').value,
+                desc: document.getElementById('p-desc-input').value
+            };
+            if(idx === "-1") products.push(data);
+            else products[idx] = data;
+            localStorage.setItem('jdc_v8_db', JSON.stringify(products));
+            render();
+            document.getElementById('product-modal').style.display = 'none';
+        }
+
+        function filterProducts() {
+            const term = document.getElementById('search-input').value.toLowerCase();
+            render(products.filter(p => p.name.toLowerCase().includes(term)));
+        }
+
+        function openDetail(i) {
+            const p = products[i];
+            document.getElementById('d-img').src = p.img;
+            document.getElementById('d-title').innerText = p.name;
+            document.getElementById('d-price').innerText = "$" + Number(p.price).toLocaleString();
+            document.getElementById('d-desc').innerText = p.desc;
+            document.getElementById('wa-buy-link').href = `https://wa.me/573145373516?text=${encodeURIComponent('Hola JDC Global Shop, quiero: ' + p.name)}`;
+            document.getElementById('detail-view').style.display = 'block';
+        }
+
+        function closeDetail() { document.getElementById('detail-view').style.display = 'none'; }
+        function openLogin() { document.getElementById('login-modal').style.display = 'flex'; }
+        function login() {
+            if(document.getElementById('user').value === "jdc global Shop" && document.getElementById('pass').value === "20262009-chuga") {
+                isAdmin = true;
+                document.getElementById('admin-actions').style.display = 'block';
+                document.getElementById('login-modal').style.display = 'none';
+                render();
+            } else { alert("Error"); }
+        }
+        function logout() { location.reload(); }
+        function showProductModal() {
+            document.getElementById('edit-idx').value = "-1";
+            document.getElementById('p-img-url').value = "";
+            document.getElementById('p-name').value = "";
+            document.getElementById('p-price').value = "";
+            document.getElementById('p-desc-input').value = "";
+            document.getElementById('product-modal').style.display = 'flex';
+        }
+        function editP(i) {
+            const p = products[i];
+            document.getElementById('edit-idx').value = i;
+            document.getElementById('p-img-url').value = p.img;
+            document.getElementById('p-name').value = p.name;
+            document.getElementById('p-price').value = p.price;
+            document.getElementById('p-desc-input').value = p.desc;
+            document.getElementById('product-modal').style.display = 'flex';
+        }
+        function delP(i) { if(confirm("¿Borrar?")) { products.splice(i, 1); localStorage.setItem('jdc_v8_db', JSON.stringify(products)); render(); } }
+        render();
+    </script>
+</body>
+</html>
